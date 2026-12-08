@@ -1,0 +1,14 @@
+# AI review and handoff notes
+review.md
+ai review.md
+WINDHAWK_HANDOFF.md
+*.log
+
+# Build artifacts
+*.dll
+*.exe
+*.o
+*.obj
+.vs/
+.vscode/
+build/
