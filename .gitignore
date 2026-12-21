@@ -2,6 +2,7 @@
 review.md
 ai review.md
 WINDHAWK_HANDOFF.md
+logs/
 *.log
 
 # Build artifacts

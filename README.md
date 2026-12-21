@@ -2,7 +2,7 @@
 
 [![Windhawk Mod](https://img.shields.io/badge/Windhawk-Mod-0078D6.svg)](https://windhawk.net/)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011-blue.svg)](https://microsoft.com/windows)
-[![Version](https://img.shields.io/badge/Version-1.4.0-green.svg)](#specifications)
+[![Version](https://img.shields.io/badge/Version-1.5.0-green.svg)](#specifications)
 [![Architecture](https://img.shields.io/badge/Architecture-x64-success.svg)](#specifications)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -34,7 +34,7 @@ On Windows 10 and 11 systems especially those utilizing Fast Startup Bluetooth a
 * **Hardware Stack Cold-Boot Discovery:** Implements exponential-like discovery retry polling to handle scenarios where the Windows Bluetooth service (`bthserv`) or physical adapter initialization is delayed during startup.
 * **State-Safe Radio Operation:** Inspects the active power state of each radio (`RadioState::On`) prior to cycling, ensuring that radios in Airplane mode or administratively disabled states remain untouched.
 * **Persistent Session Deduplication:** Employs Windows Terminal Services (WTS) logon timestamps coupled with persistent Windhawk binary storage (`Wh_GetBinaryValue` / `Wh_SetBinaryValue`) to ensure the mod executes only once per logon session, surviving tool process restarts.
-* **Safe Power Restoration & Crash Recovery:** Ensures radios are commanded back on with retries even if the mod is unloaded mid-cycle. Additionally tracks cycles persistently (`cycleInProgress`) so that if a cycle is ever interrupted by an unexpected process kill or system crash while the radio is off, Bluetooth is automatically restored back to ON upon the next launch.
+* **Safe Power Restoration & Crash Recovery:** Ensures radios are commanded back on with retries even if the mod is unloaded mid-cycle. Additionally tracks cycles persistently (`cycleInProgress`) so that if a cycle is ever interrupted by an unexpected process kill or system crash while the radio is off, Bluetooth is automatically restored back to ON upon the next launch (an interrupted cycle can leave Bluetooth off until the mod runs again, and `startupBluetoothState` changes persist globally in Windows even after the mod is disabled).
 * **Live Configuration Testing:** Supports on-demand verification through the `forceToggleOnSettingsChange` setting, allowing immediate testing from the Windhawk configuration interface without requiring a system reboot.
 
 ---
@@ -60,7 +60,7 @@ Settings can be customized directly within the mod details view in Windhawk:
 | :--- | :---: | :--- |
 | **Startup Bluetooth State** | `unchanged` | Initial power state enforcement at startup: force Bluetooth ON (`on`, ensures Bluetooth is active at startup even if turned off before shutdown), force Bluetooth OFF (`off`, stays OFF and automatically executes the fast toggle when you manually turn it back on later), or leave unchanged (`unchanged`, retains Windows state). Note: Windows persists radio states globally across reboots, so any state enforced by this setting remains in effect even if the mod is later disabled. |
 | **Activation Mode** | `deviceConnected` | Mode selection: on startup (`startup`, cycles if ON, or triggers on manual turn-on if OFF at boot), or only after a connected Bluetooth device is detected (`deviceConnected`). |
-| **Toggle on Every Device Connection** | `false` | Continuously monitors and cycles Bluetooth whenever any eligible Bluetooth device connects throughout the session (briefly power-cycling the radio and disconnecting active devices). Overrides single-cycle limit for new device connections. |
+| **Toggle on Every Device Connection** | `false` | Continuously monitors and cycles Bluetooth whenever any eligible Bluetooth device connects throughout the session (with a 60-second post-cycle cooldown per dropped device to prevent reconnection loops; briefly disconnects active devices). Overrides single-cycle limit for new device connections. |
 | **Apply to all devices by default** | `true` | If enabled, any connected Bluetooth device without a matching rule can initiate the auto-toggle in `deviceConnected` mode or continuous monitoring. Disable this to only trigger for enabled devices in Target Devices List. |
 | **Target Devices List** | `[]` | Filter specific Bluetooth devices by name or keyword (e.g., `Sony`, `AirPods`, `WH-1000XM4`) with an individual `Enable Auto-Toggle` switch per rule. Applies to `deviceConnected` mode and continuous monitoring. Rules are evaluated top-to-bottom and the first matching rule wins. |
 | **Delay After Device Found (ms)** | `2000` | Settle time in milliseconds to wait after device detection before initiating the power cycle (applied in device-connected mode and to connection-triggered runs). |
@@ -107,6 +107,10 @@ The mod is engineered to meet strict system-stability and driver-safety requirem
 ---
 
 ## Changelog
+
+### v1.5.0
+* **Reconnection Loop Fix:** Fixed repeated Bluetooth off-on cycles in continuous monitoring (`toggleOnEveryDeviceConnection`) when a device briefly disconnects and reconnects shortly after a cycle, using a chronological event queue and a full 60-second post-cycle cooldown per dropped device ID and name.
+* **Persistence & Recovery Documentation:** Added documentation noting that `startupBluetoothState` changes persist globally in Windows even after the mod is disabled, and that an interrupted cycle can leave Bluetooth off until the mod runs again.
 
 ### v1.4.0
 * **Per-Device Target Filtering:** Added `applyToAllDevices` (enabled by default) and `targetDevices` list settings so users can selectively allow or exclude specific Bluetooth devices from initiating an auto-toggle.
